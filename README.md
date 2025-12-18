@@ -53,3 +53,6 @@ sudo systemctl start  "monitor@${USER}.service"
 sudo systemctl stop   "monitor@${USER}.service"
 sudo systemctl status "monitor@${USER}.service"
 ```
+
+## License
+Apache-2.0. See [LICENSE](LICENSE).
