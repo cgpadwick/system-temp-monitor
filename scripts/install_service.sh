@@ -21,7 +21,7 @@ sudo systemctl daemon-reload
 
 user="${1:-$USER}"
 
-expected_dir="/home/${user}/code/monitor"
+expected_dir="/home/${user}/code/system-temp-monitor"
 if [[ "$ROOT_DIR" != "$expected_dir" ]]; then
   echo "Warning: systemd unit assumes WorkingDirectory=$expected_dir" >&2
   echo "Current repo is at: $ROOT_DIR" >&2

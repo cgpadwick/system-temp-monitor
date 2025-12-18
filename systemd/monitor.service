@@ -5,12 +5,12 @@ After=network.target
 [Service]
 Type=simple
 User=%i
-WorkingDirectory=/home/%i/code/monitor
+WorkingDirectory=%h/code/system-temp-monitor
 Environment=MONITOR_PORT=9090
 Environment=MONITOR_HOST=0.0.0.0
 Environment=MONITOR_SAMPLE_INTERVAL_S=1.0
 Environment=MONITOR_HISTORY_SECONDS=900
-ExecStart=/home/%i/code/monitor/.venv/bin/uvicorn monitor.app:app --host ${MONITOR_HOST} --port ${MONITOR_PORT}
+ExecStart=%h/code/system-temp-monitor/.venv/bin/system-temp-monitor
 Restart=on-failure
 RestartSec=2
 

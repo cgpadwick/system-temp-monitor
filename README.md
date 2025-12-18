@@ -5,7 +5,7 @@ Local machine monitoring web UI + Prometheus metrics.
 ## Run (dev)
 
 ```bash
-cd /home/cpadwick/code/monitor
+cd /home/cpadwick/code/system-temp-monitor
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -19,7 +19,7 @@ uvicorn monitor.app:app --host 0.0.0.0 --port 9090
 ## Install + run (packaged)
 
 ```bash
-cd /home/cpadwick/code/monitor
+cd /home/cpadwick/code/system-temp-monitor
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
