@@ -1,0 +1,4 @@
+fastapi==0.115.6
+uvicorn[standard]==0.32.1
+psutil==6.1.0
+prometheus-client==0.21.1

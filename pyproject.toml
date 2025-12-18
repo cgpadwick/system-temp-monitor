@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "system-temp-monitor"
+version = "0.1.0"
+description = "Local machine monitoring web UI + Prometheus metrics (CPU/GPU/temps)."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "fastapi==0.115.6",
+  "uvicorn[standard]==0.32.1",
+  "psutil==6.1.0",
+  "prometheus-client==0.21.1",
+]
+
+[project.scripts]
+system-temp-monitor = "monitor.cli:main"
+
+[tool.setuptools]
+packages = ["monitor"]
