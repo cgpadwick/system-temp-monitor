@@ -40,3 +40,16 @@ Open:
 
 ## Service (systemd)
 See `systemd/monitor.service` and `scripts/install_service.sh`.
+
+After installing (e.g. `./scripts/install_service.sh`), the service is named:
+
+- `monitor@<username>.service`
+
+Common commands:
+
+```bash
+# replace "$USER" with the target username if needed
+sudo systemctl start  "monitor@${USER}.service"
+sudo systemctl stop   "monitor@${USER}.service"
+sudo systemctl status "monitor@${USER}.service"
+```

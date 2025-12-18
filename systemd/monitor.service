@@ -5,12 +5,14 @@ After=network.target
 [Service]
 Type=simple
 User=%i
-WorkingDirectory=%h/code/system-temp-monitor
+# NOTE: This service is installed as a system unit, so specifiers like %h may
+# resolve to /root. The installer assumes the repo lives at /home/<user>/code/system-temp-monitor.
+WorkingDirectory=/home/%i/code/system-temp-monitor
 Environment=MONITOR_PORT=9090
 Environment=MONITOR_HOST=0.0.0.0
 Environment=MONITOR_SAMPLE_INTERVAL_S=1.0
 Environment=MONITOR_HISTORY_SECONDS=900
-ExecStart=%h/code/system-temp-monitor/.venv/bin/system-temp-monitor
+ExecStart=/home/%i/code/system-temp-monitor/.venv/bin/system-temp-monitor
 Restart=on-failure
 RestartSec=2
 
