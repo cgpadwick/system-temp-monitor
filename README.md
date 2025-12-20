@@ -1,6 +1,6 @@
-# monitor
+# system-temp-monitor
 
-Local machine monitoring web UI + Prometheus metrics.
+Monitor basic system temperatures through a simple web ui.
 
 ![system temp monitor](./res/temp-monitor.png)
 
