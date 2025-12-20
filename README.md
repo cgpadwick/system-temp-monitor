@@ -2,6 +2,8 @@
 
 Local machine monitoring web UI + Prometheus metrics.
 
+![system temp monitor](./res/temp-monitor.png)
+
 ## Run (dev)
 
 ```bash
