@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 from typing import Dict, Iterable, Tuple
@@ -121,7 +122,81 @@ def collect_nvidia_gpu() -> Dict[str, float]:
     if power_w is not None:
         out["gpu_power_w"] = power_w
 
+    # Some platforms (e.g. NVIDIA GB10 / DGX Spark) report memory usage as
+    # "Not Supported" in the main table and return [N/A] for memory.used/total
+    # queries, but still show per-process GPU memory usage. As a fallback,
+    # derive used bytes by summing the per-process "GPU Memory Usage" column.
+    if "gpu_mem_used_bytes" not in out:
+        used_fallback = _collect_nvidia_gpu_mem_used_from_process_table(gpu_index=0)
+        if used_fallback is not None:
+            out["gpu_mem_used_bytes"] = float(used_fallback)
+
     return out
+
+
+_PROC_MEM_RE = re.compile(r"(?P<mib>\d+)\s*MiB")
+
+
+def _collect_nvidia_gpu_mem_used_from_process_table(gpu_index: int = 0) -> float | None:
+    if not shutil.which("nvidia-smi"):
+        return None
+
+    try:
+        p = subprocess.run(["nvidia-smi"], check=True, capture_output=True, text=True, timeout=3.0)
+    except Exception:
+        return None
+
+    text = p.stdout or ""
+    if not text:
+        return None
+
+    total_mib = 0
+    in_processes = False
+
+    for raw in text.splitlines():
+        line = raw.strip("\n")
+
+        if "| Processes:" in line:
+            in_processes = True
+            continue
+
+        if not in_processes:
+            continue
+
+        # Process rows look like:
+        # |    0   N/A  N/A            2270      G   /usr/lib/xorg/Xorg                       18MiB |
+        if "MiB" not in line:
+            continue
+        if "|" not in line:
+            continue
+
+        # Extract GPU id from the first column after '|'
+        cols = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not cols:
+            continue
+
+        # The first pipe-separated column begins with GPU id; parse the first token.
+        first_col = cols[0]
+        first_tokens = first_col.split()
+        if not first_tokens:
+            continue
+        try:
+            gpu = int(first_tokens[0])
+        except ValueError:
+            continue
+        if gpu != gpu_index:
+            continue
+
+        # Sum the last MiB value on the line (GPU Memory Usage column).
+        matches = list(_PROC_MEM_RE.finditer(line))
+        if not matches:
+            continue
+        mib = int(matches[-1].group("mib"))
+        total_mib += mib
+
+    if total_mib <= 0:
+        return None
+    return float(total_mib) * 1024.0 * 1024.0
 
 
 def _parse_optional_float(token: str) -> float | None:

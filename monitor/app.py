@@ -68,6 +68,17 @@ INDEX_HTML = """<!doctype html>
     .title { font-weight: 600; margin-bottom: 8px; }
     .warn { color: #ffb86c; }
     a { color: inherit; }
+
+    /*
+      uPlot's default CSS uses `width: min-content`, which can cause the page to
+      horizontally scroll as tick labels change. Force the plot to fill its
+      container so the Y-axis remains visible.
+    */
+    .uplot { width: 100% !important; max-width: 100% !important; }
+    .uplot .u-wrap { width: 100% !important; }
+    .uplot .u-under { z-index: 1; }
+    .uplot .u-over { z-index: 2; }
+    .uplot .u-axis { z-index: 3; }
   </style>
 </head>
 <body>
@@ -80,11 +91,6 @@ INDEX_HTML = """<!doctype html>
 
   <div class=\"row\">
     <div class=\"card\">
-      <div class=\"title\">CPU %</div>
-      <div id=\"cpu\"></div>
-    </div>
-
-    <div class=\"card\">
       <div class=\"title\">Temperatures (°C)</div>
       <div id=\"temps\"></div>
       <div class=\"meta\">If this is empty, install/configure <code>lm-sensors</code>.</div>
@@ -94,6 +100,17 @@ INDEX_HTML = """<!doctype html>
       <div class=\"title\">GPU (if available)</div>
       <div id=\"gpu\"></div>
       <div class=\"meta\">NVIDIA uses <code>nvidia-smi</code>; if missing, GPU stays blank.</div>
+    </div>
+
+    <div class=\"card\">
+      <div class=\"title\">GPU RAM (MiB)</div>
+      <div id=\"gpu_mem\"></div>
+      <div class=\"meta\">On some platforms, only \"used\" is available.</div>
+    </div>
+
+    <div class=\"card\">
+      <div class=\"title\">CPU %</div>
+      <div id=\"cpu\"></div>
     </div>
   </div>
 
@@ -112,7 +129,7 @@ INDEX_HTML = """<!doctype html>
       }
     }
 
-    function makePlot(el, title, series) {
+    function makePlot(el, title, series, extraOpts = null) {
       const opts = {
         width: el.clientWidth,
         height: 200,
@@ -122,8 +139,18 @@ INDEX_HTML = """<!doctype html>
         axes: [
           { stroke: '#bbb', grid: { stroke: '#222' } },
           { stroke: '#bbb', grid: { stroke: '#222' } },
+          // Duplicate Y axis on the right so tick marks remain visible.
+          { stroke: '#bbb', side: 1, scale: 'y', grid: { show: false } },
         ],
       };
+
+      if (extraOpts && extraOpts.scales) {
+        opts.scales = { ...opts.scales, ...extraOpts.scales };
+      }
+
+      if (extraOpts && extraOpts.axes) {
+        opts.axes = extraOpts.axes;
+      }
       const data = [[], ...series.map(_ => [])];
       const u = new uPlot(opts, data, el);
 
@@ -147,6 +174,23 @@ INDEX_HTML = """<!doctype html>
       { label: 'gpu_temp_c', stroke: '#9ece6a' },
       { label: 'gpu_util_percent', stroke: '#7dcfff' },
     ]);
+
+    const gpuMemPlot = makePlot(
+      document.getElementById('gpu_mem'),
+      'gpu_memory',
+      [
+        { label: 'gpu_mem_used_mib', stroke: '#bb9af7' },
+        { label: 'gpu_mem_total_mib', stroke: '#565f89' },
+      ],
+      {
+        axes: [
+          { stroke: '#bbb', grid: { stroke: '#222' } },
+          { stroke: '#bbb', grid: { stroke: '#222' }, label: 'MiB' },
+          // Duplicate Y axis on the right so tick marks remain visible.
+          { stroke: '#bbb', side: 1, scale: 'y', grid: { show: false }, label: 'MiB' },
+        ],
+      },
+    );
 
     const statusEl = document.getElementById('status');
 
@@ -173,6 +217,13 @@ INDEX_HTML = """<!doctype html>
       gpuPlot.data[2].push(v.gpu_util_percent ?? null);
       clampHistory(gpuPlot.data[0], [gpuPlot.data[1], gpuPlot.data[2]]);
       gpuPlot.u.setData(gpuPlot.data);
+
+      // GPU memory
+      gpuMemPlot.data[0].push(t);
+      gpuMemPlot.data[1].push(v.gpu_mem_used_bytes != null ? (v.gpu_mem_used_bytes / 1024 / 1024) : null);
+      gpuMemPlot.data[2].push(v.gpu_mem_total_bytes != null ? (v.gpu_mem_total_bytes / 1024 / 1024) : null);
+      clampHistory(gpuMemPlot.data[0], [gpuMemPlot.data[1], gpuMemPlot.data[2]]);
+      gpuMemPlot.u.setData(gpuMemPlot.data);
     }
 
     const es = new EventSource('/api/stream');
